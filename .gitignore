@@ -23,9 +23,6 @@ coverage/
 *.cert
 *.crt
 
-# Database files
-*.mmdb
-
 # Logs & Temporary Files
 logs/
 *.log

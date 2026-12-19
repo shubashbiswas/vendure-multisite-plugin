@@ -1,9 +1,19 @@
-import React from 'react';
 import { defineDashboardExtension } from '@vendure/dashboard';
+import { MarketControlPage } from './market-control-page';
 import { GeoIpControlPage } from './geoip-control-page';
 
 defineDashboardExtension({
     routes: [
+        {
+            path: '/markets',
+            navMenuItem: {
+                sectionId: 'settings',
+                id: 'markets',
+                title: 'Markets',
+                order: 160,
+            },
+            component: () => <MarketControlPage />,
+        },
         {
             path: '/geoip-status',
             navMenuItem: {
