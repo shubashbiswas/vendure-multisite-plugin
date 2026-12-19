@@ -80,12 +80,38 @@ export const geoIpAdminApiSchema: any = gql`
         lastModified: String
     }
 
+    type MaxMindScheduleStatus {
+        enabled: Boolean!
+        intervalHours: Float
+        lastScheduledRunAt: String
+        nextScheduledRunAt: String
+    }
+
+    type MarketTelemetryEntry {
+        marketCode: String!
+        hits: Int!
+    }
+
+    type IpToMarketSimulationResult {
+        geo: GeoIpResolutionResult!
+        routing: RootRoutingDecision!
+    }
+
     extend type Query {
         testGeoIpResolution(ip: String!): GeoIpResolutionResult!
         geoIpStats: GeoIpStats!
         geoIpServiceConfig: GeoIpServiceConfig!
         countryMetadata(code: String!): CountryMetadata
         allCountryMetadata: [CountryMetadata!]!
+        maxMindScheduleStatus: MaxMindScheduleStatus!
+        marketTelemetry: [MarketTelemetryEntry!]!
+        simulateIpToMarketRouting(
+            ip: String!
+            urlPath: String
+            preferenceCode: String
+            userAgent: String
+            skipRedirect: Boolean
+        ): IpToMarketSimulationResult!
     }
 
     extend type Mutation {
@@ -93,5 +119,6 @@ export const geoIpAdminApiSchema: any = gql`
         updateMaxMindDatabase(licenseKey: String, customUrl: String): UpdateMaxMindDatabaseResult!
         updateGeoIpServiceConfig(input: UpdateGeoIpServiceConfigInput!): GeoIpServiceConfig!
         resetGeoIpServiceConfig: GeoIpServiceConfig!
+        resetMarketTelemetry: Boolean!
     }
 `;

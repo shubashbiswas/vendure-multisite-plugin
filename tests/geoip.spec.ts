@@ -336,5 +336,29 @@ describe('GeoIP Hybrid Plugin Test Suite', () => {
             assert.strictEqual(reset.fallbackApiEnabled, true);
         });
     });
+
+    describe('8. Unified Multisite DI, Alias & Telemetry', () => {
+        it('GeoIpService delegates to injected GeoIpHybridService directly', async () => {
+            const { GeoIpService } = await import('../services/geo-ip.service');
+            const hybrid = new GeoIpHybridService({ allowMockHeaders: true });
+            const service = new GeoIpService({ allowMockHeaders: true }, hybrid);
+            const country = await service.getCountry({ headers: { 'x-mock-country': 'BD' } });
+            assert.strictEqual(country, 'BD');
+        });
+
+        it('GeoIpDownloaderService reports disabled schedule when interval or source missing', async () => {
+            const { GeoIpDownloaderService } = await import('../services/geoip-downloader.service');
+            const hybrid = new GeoIpHybridService({ maxmindEnabled: false });
+            const downloader = new GeoIpDownloaderService(hybrid, {});
+            const status = downloader.getScheduleStatus();
+            assert.strictEqual(status.enabled, false);
+            assert.strictEqual(status.intervalHours, null);
+        });
+
+        it('exports MultisitePlugin and backwards-compatible MultiMarketPlugin alias', async () => {
+            const { MultisitePlugin, MultiMarketPlugin } = await import('../multisite.plugin');
+            assert.strictEqual(MultisitePlugin, MultiMarketPlugin);
+        });
+    });
 });
 

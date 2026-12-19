@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import * as net from 'node:net';
 import { DEFAULT_GEO_HEADER_KEYS, MULTI_MARKET_OPTIONS } from '../constants/market.constants';
 import { GeoProvider, MultiMarketPluginOptions } from '../types/market.types';
+import { GeoIpHybridService } from './geoip-hybrid.service';
 
 export interface RequestLike {
     headers?: Record<string, string | string[] | undefined>;
@@ -178,13 +179,17 @@ export class HeaderGeoProvider implements GeoProvider {
 export class GeoIpService {
     private provider: GeoProvider;
     private readonly allowMockHeaders: boolean;
+    private readonly hasCustomProvider: boolean;
 
     constructor(
         @Optional()
         @Inject(MULTI_MARKET_OPTIONS)
-        options?: MultiMarketPluginOptions
+        options?: MultiMarketPluginOptions,
+        @Optional()
+        private readonly hybridService?: GeoIpHybridService
     ) {
         this.allowMockHeaders = options?.allowMockHeaders ?? false;
+        this.hasCustomProvider = Boolean(options?.geoProvider);
 
         this.provider =
             options?.geoProvider ||
@@ -215,6 +220,11 @@ export class GeoIpService {
                     }
                 }
             }
+
+            if (!this.hasCustomProvider && this.hybridService) {
+                return await this.hybridService.resolveCountry(request);
+            }
+
             return await this.provider.getCountry(request);
         } catch (err) {
             return null;

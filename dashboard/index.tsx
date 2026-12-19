@@ -1,28 +1,25 @@
 import { defineDashboardExtension } from '@vendure/dashboard';
-import { MarketControlPage } from './market-control-page';
-import { GeoIpControlPage } from './geoip-control-page';
+import { MultisiteControlPage } from './multisite-control-page';
 
 defineDashboardExtension({
     routes: [
         {
-            path: '/markets',
+            path: '/multisite',
             navMenuItem: {
                 sectionId: 'settings',
-                id: 'markets',
-                title: 'Markets',
+                id: 'multisite',
+                title: 'Multisite',
                 order: 160,
             },
-            component: () => <MarketControlPage />,
+            component: () => <MultisiteControlPage initialTab="markets" />,
+        },
+        {
+            path: '/markets',
+            component: () => <MultisiteControlPage initialTab="markets" />,
         },
         {
             path: '/geoip-status',
-            navMenuItem: {
-                sectionId: 'settings',
-                id: 'geoip-status',
-                title: 'GeoIP & Routing',
-                order: 165,
-            },
-            component: () => <GeoIpControlPage />,
+            component: () => <MultisiteControlPage initialTab="geoip" />,
         },
     ],
 });

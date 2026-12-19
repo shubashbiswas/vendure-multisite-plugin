@@ -59,11 +59,11 @@ interface StorefrontRevalidationJobData {
         GeoIpDownloaderService,
         {
             provide: MULTI_MARKET_OPTIONS,
-            useFactory: () => MultiMarketPlugin.options,
+            useFactory: () => MultisitePlugin.options,
         },
         {
             provide: GEOIP_OPTIONS,
-            useFactory: () => MultiMarketPlugin.getGeoIpOptions(),
+            useFactory: () => MultisitePlugin.getGeoIpOptions(),
         },
     ],
     shopApiExtensions: {
@@ -95,23 +95,23 @@ interface StorefrontRevalidationJobData {
         config.apiOptions.middleware.push({
             route: '*',
             handler: createGeoIpMiddleware(
-                () => MultiMarketPlugin.activeGeoIpService,
-                MultiMarketPlugin.getGeoIpOptions()
+                () => MultisitePlugin.activeGeoIpService,
+                MultisitePlugin.getGeoIpOptions()
             ),
         });
         return config;
     },
     dashboard: './dashboard/index.tsx',
 })
-export class MultiMarketPlugin implements OnModuleInit, OnApplicationBootstrap {
+export class MultisitePlugin implements OnModuleInit, OnApplicationBootstrap {
     static options: MultiMarketPluginOptions = {};
     private static activeGeoIpService: GeoIpHybridService | null = null;
     private revalidationQueue?: JobQueue<StorefrontRevalidationJobData>;
 
     static getGeoIpOptions(): GeoIpPluginOptions {
         return {
-            allowMockHeaders: MultiMarketPlugin.options.allowMockHeaders,
-            ...MultiMarketPlugin.options.geoip,
+            allowMockHeaders: MultisitePlugin.options.allowMockHeaders,
+            ...MultisitePlugin.options.geoip,
         };
     }
 
@@ -127,18 +127,18 @@ export class MultiMarketPlugin implements OnModuleInit, OnApplicationBootstrap {
         private geoIpHybridService?: GeoIpHybridService
     ) {
         if (this.geoIpHybridService) {
-            MultiMarketPlugin.activeGeoIpService = this.geoIpHybridService;
+            MultisitePlugin.activeGeoIpService = this.geoIpHybridService;
         }
     }
 
-    static init(options: MultiMarketPluginOptions = {}): Type<MultiMarketPlugin> {
+    static init(options: MultiMarketPluginOptions = {}): Type<MultisitePlugin> {
         this.options = options;
-        return MultiMarketPlugin;
+        return MultisitePlugin;
     }
 
     async onModuleInit() {
         if (this.geoIpHybridService) {
-            MultiMarketPlugin.activeGeoIpService = this.geoIpHybridService;
+            MultisitePlugin.activeGeoIpService = this.geoIpHybridService;
         }
         if (this.jobQueueService) {
             this.revalidationQueue = await this.jobQueueService.createQueue({
@@ -151,7 +151,7 @@ export class MultiMarketPlugin implements OnModuleInit, OnApplicationBootstrap {
     async onApplicationBootstrap() {
         // 1. Subscribe to MarketEvent for automated storefront cache invalidation
         this.eventBus.ofType(MarketEvent).subscribe(async event => {
-            const opts = this.pluginOptions || MultiMarketPlugin.options;
+            const opts = this.pluginOptions || MultisitePlugin.options;
             if (!opts.storefrontRevalidateUrl || !opts.revalidateSecret) {
                 return;
             }
@@ -184,7 +184,7 @@ export class MultiMarketPlugin implements OnModuleInit, OnApplicationBootstrap {
     }
 
     private async revalidateStorefront(marketCode: string): Promise<void> {
-        const opts = this.pluginOptions || MultiMarketPlugin.options;
+        const opts = this.pluginOptions || MultisitePlugin.options;
         const rawUrl = opts.storefrontRevalidateUrl;
         const secret = opts.revalidateSecret;
 
@@ -215,8 +215,11 @@ export class MultiMarketPlugin implements OnModuleInit, OnApplicationBootstrap {
         } catch (err: any) {
             Logger.warn(
                 `Storefront cache revalidation failed for market '${marketCode}': ${err?.message || err}`,
-                'MultiMarketPlugin'
+                'MultisitePlugin'
             );
         }
     }
 }
+
+/** @deprecated Use `MultisitePlugin`. Kept as a backwards-compatible alias. */
+export { MultisitePlugin as MultiMarketPlugin };

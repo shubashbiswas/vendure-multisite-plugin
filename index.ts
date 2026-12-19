@@ -1,4 +1,4 @@
-export * from './multi-market.plugin';
+export * from './multisite.plugin';
 export * from './entities/market.entity';
 export * from './services/market.service';
 export * from './services/geo-ip.service';

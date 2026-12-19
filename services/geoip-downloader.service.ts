@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { JobQueue, JobQueueService, Logger, RequestContext } from '@vendure/core';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -45,9 +45,12 @@ export function extractMmdbFromTar(tarBuffer: Buffer): Buffer | null {
 const LOGGER_CTX = 'GeoIpDownloaderService';
 
 @Injectable()
-export class GeoIpDownloaderService implements OnModuleInit {
+export class GeoIpDownloaderService implements OnModuleInit, OnModuleDestroy {
     private isUpdating = false;
     private updateQueue?: JobQueue<MaxMindUpdateJobData>;
+    private scheduleTimer?: ReturnType<typeof setInterval>;
+    private lastScheduledRunAt: string | null = null;
+    private nextScheduledRunAt: string | null = null;
 
     constructor(
         private geoIpService: GeoIpHybridService,
@@ -65,6 +68,57 @@ export class GeoIpDownloaderService implements OnModuleInit {
                 process: async job => this.downloadAndReload(job.data),
             });
         }
+
+        const intervalHours = this.pluginOptions?.autoUpdateIntervalHours;
+        const canAutoUpdate = Boolean(this.pluginOptions?.licenseKey || this.pluginOptions?.downloadUrl);
+        if (intervalHours && intervalHours > 0 && canAutoUpdate) {
+            const intervalMs = Math.max(1, intervalHours) * 60 * 60 * 1000;
+            this.nextScheduledRunAt = new Date(Date.now() + intervalMs).toISOString();
+            this.scheduleTimer = setInterval(() => {
+                this.lastScheduledRunAt = new Date().toISOString();
+                this.nextScheduledRunAt = new Date(Date.now() + intervalMs).toISOString();
+                this.queueDatabaseUpdate().catch(err => {
+                    Logger.warn(
+                        `Scheduled MaxMind auto-update failed: ${err?.message || err}`,
+                        LOGGER_CTX
+                    );
+                });
+            }, intervalMs);
+            if (typeof this.scheduleTimer.unref === 'function') {
+                this.scheduleTimer.unref();
+            }
+            Logger.info(
+                `Scheduled MaxMind MMDB auto-update every ${intervalHours}h (next run: ${this.nextScheduledRunAt})`,
+                LOGGER_CTX
+            );
+        }
+    }
+
+    onModuleDestroy(): void {
+        if (this.scheduleTimer) {
+            clearInterval(this.scheduleTimer);
+            this.scheduleTimer = undefined;
+        }
+    }
+
+    getScheduleStatus(): {
+        enabled: boolean;
+        intervalHours: number | null;
+        lastScheduledRunAt: string | null;
+        nextScheduledRunAt: string | null;
+    } {
+        const intervalHours = this.pluginOptions?.autoUpdateIntervalHours;
+        const enabled = Boolean(
+            intervalHours &&
+                intervalHours > 0 &&
+                (this.pluginOptions?.licenseKey || this.pluginOptions?.downloadUrl)
+        );
+        return {
+            enabled,
+            intervalHours: enabled ? (intervalHours as number) : null,
+            lastScheduledRunAt: this.lastScheduledRunAt,
+            nextScheduledRunAt: this.nextScheduledRunAt,
+        };
     }
 
     /**

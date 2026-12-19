@@ -295,6 +295,24 @@ export class MarketService {
         return normalized;
     }
 
+    private marketHits = new Map<string, number>();
+
+    public recordMarketHit(marketCode: string): void {
+        const key = (marketCode || '').trim().toLowerCase();
+        if (!key) return;
+        this.marketHits.set(key, (this.marketHits.get(key) || 0) + 1);
+    }
+
+    public getMarketTelemetry(): { marketCode: string; hits: number }[] {
+        return Array.from(this.marketHits.entries())
+            .map(([marketCode, hits]) => ({ marketCode, hits }))
+            .sort((a, b) => b.hits - a.hits);
+    }
+
+    public resetMarketTelemetry(): void {
+        this.marketHits.clear();
+    }
+
     public clearCache(): void {
         this.cache = null;
         this.routingSettingsCache = null;

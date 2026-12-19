@@ -10,14 +10,17 @@ import {
     GeoIpDownloaderService,
     UpdateMaxMindDatabaseResult,
 } from '../services/geoip-downloader.service';
+import { MarketService } from '../services/market.service';
 import { CountryMetadata } from '../constants/country-metadata';
 import { GeoIpServiceConfigUpdate, GeoIpServiceToggles } from '../types/geoip.types';
+import { RootRoutingDecision } from '../types/market.types';
 
 @Resolver()
 export class GeoIpAdminResolver {
     constructor(
         private geoIpService: GeoIpHybridService,
-        private downloaderService: GeoIpDownloaderService
+        private downloaderService: GeoIpDownloaderService,
+        private marketService: MarketService
     ) {}
 
     @Query()
@@ -52,6 +55,46 @@ export class GeoIpAdminResolver {
     @Allow(Permission.SuperAdmin, Permission.Authenticated)
     async allCountryMetadata(): Promise<CountryMetadata[]> {
         return this.geoIpService.getAllCountryMetadata();
+    }
+
+    @Query()
+    @Allow(Permission.SuperAdmin, Permission.Authenticated)
+    async maxMindScheduleStatus() {
+        return this.downloaderService.getScheduleStatus();
+    }
+
+    @Query()
+    @Allow(Permission.SuperAdmin, Permission.Authenticated)
+    async marketTelemetry() {
+        return this.marketService.getMarketTelemetry();
+    }
+
+    @Query()
+    @Allow(Permission.SuperAdmin, Permission.Authenticated)
+    async simulateIpToMarketRouting(
+        @Ctx() ctx: RequestContext,
+        @Args('ip') ip: string,
+        @Args('urlPath', { nullable: true }) urlPath?: string,
+        @Args('preferenceCode', { nullable: true }) preferenceCode?: string,
+        @Args('userAgent', { nullable: true }) userAgent?: string,
+        @Args('skipRedirect', { nullable: true }) skipRedirect?: boolean
+    ): Promise<{ geo: GeoIpResolutionResult; routing: RootRoutingDecision }> {
+        const geo = await this.geoIpService.testResolution(ip);
+        const routing = await this.marketService.evaluateRootRouting(ctx, {
+            urlPath: urlPath || '/',
+            preferenceCode,
+            userAgent,
+            skipRedirect,
+            countryCodeOverride: geo.detectedCountry || undefined,
+        });
+        return { geo, routing };
+    }
+
+    @Mutation()
+    @Allow(Permission.SuperAdmin)
+    async resetMarketTelemetry(): Promise<boolean> {
+        this.marketService.resetMarketTelemetry();
+        return true;
     }
 
     @Mutation()

@@ -100,9 +100,16 @@ export interface GeoIpPluginOptions extends Partial<GeoIpServiceToggles> {
 
     /**
      * Optional ISO 3166-1 alpha-2 country override when allowMockHeaders is true.
-     * Configured via GeoIpPlugin.init({ mockCountry: process.env.DEV_MOCK_COUNTRY }).
+     * Configured via MultisitePlugin.init({ geoip: { mockCountry: process.env.DEV_MOCK_COUNTRY } }).
      */
     mockCountry?: string;
+
+    /**
+     * Optional interval in hours to automatically refresh the MaxMind GeoLite2-Country MMDB database.
+     * Only activates when `licenseKey` or `downloadUrl` is also provided.
+     * Default: disabled (0 / undefined).
+     */
+    autoUpdateIntervalHours?: number;
 }
 
 export const GEOIP_OPTIONS = Symbol('GEOIP_OPTIONS');
