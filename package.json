@@ -29,6 +29,7 @@
   ],
   "scripts": {
     "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc && node -e \"require('fs').cpSync('dashboard','dist/dashboard',{recursive:true})\"",
+    "prepare": "npm run build",
     "test": "ts-node -T tests/market.spec.ts && ts-node -T tests/geoip.spec.ts"
   },
   "peerDependencies": {
